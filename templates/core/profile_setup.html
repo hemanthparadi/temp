@@ -1,0 +1,16 @@
+{% extends 'core/base.html' %}
+{% block title %}Complete your profile{% endblock %}
+{% block content %}
+<section class="page-top"><div class="container"><span class="eyebrow">CITIZEN PROFILE</span><h1>Complete your citizen profile</h1><p>Your account needs a citizen identity before it can use services or view a unified wallet.</p></div></section>
+<section class="container profile-setup-wrap">
+  <form method="post" class="profile-setup-form">
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+    <div class="mb-3"><label class="form-label" for="id_national_id">National ID</label>{{ form.national_id }}{{ form.national_id.errors }}</div>
+    <div class="mb-3"><label class="form-label" for="id_phone">Phone</label>{{ form.phone }}{{ form.phone.errors }}</div>
+    <div class="mb-3"><label class="form-label" for="id_date_of_birth">Date of birth</label>{{ form.date_of_birth }}{{ form.date_of_birth.errors }}</div>
+    <div class="mb-4"><label class="form-label" for="id_address">Registered address</label>{{ form.address }}{{ form.address.errors }}</div>
+    <button class="btn btn-forest" type="submit">Create citizen profile <i class="bi bi-arrow-right ms-2"></i></button>
+  </form>
+</section>
+{% endblock %}

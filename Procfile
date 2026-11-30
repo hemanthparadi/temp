@@ -1,0 +1,1 @@
+web: gunicorn govconnect.wsgi:application

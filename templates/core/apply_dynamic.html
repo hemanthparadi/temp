@@ -1,0 +1,90 @@
+{% extends 'core/base.html' %}
+{% block title %}{{ offering.name }}{% endblock %}
+{% block content %}
+<section class="page-top">
+  <div class="container">
+    <a class="back-link" href="{% url 'catalog' %}"><i class="bi bi-arrow-left"></i> Service catalog</a>
+    <span class="eyebrow d-block mt-4">{{ offering.target_department.name }}</span>
+    <h1>{{ offering.name }}</h1>
+    <p>{{ offering.description }}</p>
+  </div>
+</section>
+<section class="container apply-layout">
+  <div class="apply-main">
+    <div class="content-heading"><div><span class="eyebrow">YOUR APPLICATION</span><h2>Information requested</h2></div><span class="pill-quiet">{{ source_rows|length }} source departments</span></div>
+    <div id="exchange-status" class="exchange-status" aria-live="polite"><i class="bi bi-lock"></i><span>Records stay with their departments until you consent.</span></div>
+    <div class="exchange-list">
+      {% for row in source_rows %}
+      <div class="exchange-row" data-dept="{{ row.department.code }}">
+        <div class="exchange-icon"><i class="bi bi-building"></i></div>
+        <div class="exchange-copy"><strong>{{ row.department.name }}</strong><span>{% if row.record %}{{ row.record.record_type|title }}{% else %}No record currently on file{% endif %}</span><div class="exchange-result" id="result-{{ row.department.code }}">Not shared</div></div>
+        {% if row.record.verified_by %}<span class="verified-tag"><i class="bi bi-patch-check-fill"></i> Verified</span>{% else %}<span class="pending-tag">Manual review if unavailable</span>{% endif %}
+      </div>
+      {% empty %}
+      <div class="empty-state">This service has no connected source departments.</div>
+      {% endfor %}
+    </div>
+    <div class="data-minimum"><i class="bi bi-shield-check"></i><div><strong>Purpose-limited data exchange</strong><span>Only this service’s selected departments are contacted. Any unavailable verification is routed for officer review.</span></div></div>
+  </div>
+  <aside class="consent-panel">
+    <span class="eyebrow">REVIEW AND SUBMIT</span>
+    <h2>Your permission</h2>
+    <p>GovConnect requests your selected records for this application only.</p>
+    <div class="consent-target"><span><i class="bi bi-send"></i> Requesting department</span><strong>{{ offering.target_department.name }}</strong></div>
+    <div class="consent-source">{% for row in source_rows %}<span>{{ row.department.name }}</span>{% endfor %}</div>
+    <form method="post" id="application-form" enctype="multipart/form-data" data-requesting-code="{{ offering.target_department.code }}">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="text-danger small">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-check consent-check"><input class="form-check-input" type="checkbox" name="consent" value="on" id="id_consent" required><label class="form-check-label" for="id_consent">{{ form.consent.label }}</label></div>
+      {% if form.consent.errors %}<div class="text-danger small">{{ form.consent.errors }}</div>{% endif %}
+      <label class="form-label mt-3" for="id_additional_information">Additional information <span class="text-muted">(optional)</span></label>
+      {{ form.additional_information }}
+      {% if form.additional_information.errors %}<div class="text-danger small">{{ form.additional_information.errors }}</div>{% endif %}
+      <label class="form-label mt-3" for="id_document">Supporting document <span class="text-muted">(optional)</span></label>
+      {{ form.document }}
+      {% if form.document.help_text %}<small class="text-muted d-block mt-1">{{ form.document.help_text }}</small>{% endif %}
+      {% if form.document.errors %}<div class="text-danger small">{{ form.document.errors }}</div>{% endif %}
+      <button class="btn btn-outline-dark w-100 mt-3" id="fetch-button" type="button" disabled><i class="bi bi-arrow-repeat me-2"></i>Review shared records</button>
+      <button class="btn btn-forest w-100 mt-2" id="submit-button" type="submit" disabled>Submit application <i class="bi bi-arrow-right ms-2"></i></button>
+      <small class="consent-note"><i class="bi bi-clock-history"></i> Consent and each data exchange are recorded in your audit history.</small>
+    </form>
+  </aside>
+</section>
+{{ source_codes|json_script:'service-source-codes' }}
+{% endblock %}
+{% block scripts %}
+<script>
+const consent = document.getElementById('id_consent');
+const fetchButton = document.getElementById('fetch-button');
+const submitButton = document.getElementById('submit-button');
+const applicationForm = document.getElementById('application-form');
+const statusBox = document.getElementById('exchange-status');
+const sourceCodes = JSON.parse(document.getElementById('service-source-codes').textContent);
+const csrfToken = applicationForm.querySelector('[name=csrfmiddlewaretoken]').value;
+consent.addEventListener('change', () => { fetchButton.disabled = !consent.checked; submitButton.disabled = true; });
+fetchButton.addEventListener('click', async () => {
+  fetchButton.disabled = true;
+  statusBox.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>Requesting your consented records…</span>';
+  let success = true;
+  for (const code of sourceCodes) {
+    const resultNode = document.getElementById(`result-${code}`);
+    try {
+      const response = await fetch(`/api/v1/federated/${encodeURIComponent(code)}/{{ profile.national_id|urlencode }}/`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrfToken},
+        body: JSON.stringify({consent_granted: true, requesting_department: applicationForm.dataset.requestingCode, purpose: `${document.title} eligibility review`})
+      });
+      const result = await response.json();
+      if (!response.ok) { success = false; if (resultNode) resultNode.textContent = result.detail || 'Exchange unavailable'; }
+      else if (resultNode) { resultNode.textContent = JSON.stringify(result.json_payload); }
+    } catch (error) {
+      success = false;
+      if (resultNode) resultNode.textContent = 'Department could not be reached';
+    }
+  }
+  statusBox.innerHTML = success ? '<i class="bi bi-check-circle-fill"></i><span>Records received securely. You can now submit your application.</span>' : '<i class="bi bi-exclamation-circle-fill"></i><span>Some records are unavailable. You can submit for manual review.</span>';
+  submitButton.disabled = false;
+  fetchButton.disabled = false;
+});
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends 'core/base.html' %}
+{% block title %}Create a service{% endblock %}
+{% block content %}
+<section class="page-top"><div class="container"><a class="back-link" href="{% url 'officer-dashboard' %}"><i class="bi bi-arrow-left"></i> Officer portal</a><span class="eyebrow d-block mt-4">{{ department.name }} · SERVICE CONFIGURATION</span><h1>Create a citizen service</h1><p>Publish an application workflow and select which departments can contribute verified records.</p></div></section>
+<section class="container service-create-wrap"><form method="post" class="service-create-form">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+  <div class="mb-3"><label class="form-label" for="id_name">Service name</label>{{ form.name }}{{ form.name.errors }}</div>
+  <div class="mb-4"><label class="form-label" for="id_description">What citizens can request</label>{{ form.description }}{{ form.description.errors }}</div>
+  <fieldset class="source-picker"><legend>{{ form.required_source_codes.label }}</legend><p>Select the source systems this service may ask the citizen to share from.</p>
+    {% for checkbox in form.required_source_codes %}<div class="form-check source-option">{{ checkbox.tag }}<label class="form-check-label" for="{{ checkbox.id_for_label }}">{{ checkbox.choice_label }}</label></div>{% empty %}<p class="text-danger">No other active departments are available as sources.</p>{% endfor %}
+    {{ form.required_source_codes.errors }}
+  </fieldset>
+  <div class="service-create-footer"><span><i class="bi bi-shield-lock"></i> Citizens must consent before any selected record is fetched.</span><button class="btn btn-forest" type="submit"><i class="bi bi-plus-lg me-2"></i>Publish service</button></div>
+</form></section>
+{% endblock %}

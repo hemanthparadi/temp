@@ -1,0 +1,31 @@
+{% extends 'core/base.html' %}
+{% block title %}Service catalog{% endblock %}
+{% block content %}
+<section class="page-top">
+	<div class="container">
+		<span class="eyebrow">SERVICE CATALOG</span>
+		<h1>Available government services</h1>
+    <p>Browse published services and apply. You’ll see the requested departments before anything is shared.</p>
+	</div>
+</section>
+<section class="container catalog-wrap">
+	<div class="catalog-toolbar"><span>AVAILABLE SERVICES <b>{{ services|length }}</b></span><span><i class="bi bi-funnel me-1"></i> All departments</span></div>
+	<div class="catalog-service-list">
+		{% for service in services %}
+		<article class="service-card">
+			<div class="service-icon"><i class="bi bi-building-check"></i></div>
+			<div class="service-info">
+				<span class="service-dept">{{ service.target_department.name }}</span>
+				<h2>{{ service.name }}</h2>
+				<p>{{ service.description }}</p>
+				<div class="service-sources"><i class="bi bi-arrow-left-right"></i> Requests data from {% for department in service.source_departments %}{{ department.name }}{% if not forloop.last %}, {% endif %}{% empty %}no connected departments{% endfor %}</div>
+			</div>
+			<div class="service-action"><span class="service-time"><i class="bi bi-clock"></i>{% if service.existing_application %} {{ service.existing_application.get_status_display }}{% else %} Secure application{% endif %}</span>{% if service.existing_application %}<a class="btn btn-outline-dark" href="{% url 'dashboard' %}"><i class="bi bi-check2-circle me-2"></i>Already requested</a>{% else %}<a class="btn btn-forest" href="{% url 'apply-offering' service.slug %}">Apply now <i class="bi bi-arrow-right ms-2"></i></a>{% endif %}</div>
+		</article>
+		{% empty %}
+		<div class="empty-state catalog-empty"><i class="bi bi-inboxes"></i><strong>No services are available yet.</strong><span>Department officers can publish a service when it is ready.</span></div>
+		{% endfor %}
+	</div>
+	<div class="catalog-note"><i class="bi bi-info-circle"></i><span>Your records stay with their source departments. Each service request asks permission before sharing them.</span></div>
+</section>
+{% endblock %}

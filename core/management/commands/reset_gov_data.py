@@ -9,6 +9,7 @@ from core.models import (
     InteroperabilityConsentLog,
     ServiceApplication,
     ServiceOffering,
+    StoredDocument,
 )
 
 
@@ -19,6 +20,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         InteroperabilityConsentLog.objects.all().delete()
         ServiceApplication.objects.all().delete()
+        StoredDocument.objects.all().delete()
         DepartmentRecord.objects.all().delete()
         ServiceOffering.objects.all().delete()
         CitizenProfile.objects.all().delete()

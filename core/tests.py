@@ -7,7 +7,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from .models import CitizenProfile, DepartmentRecord, GovernmentDepartment, InteroperabilityConsentLog, ServiceApplication, ServiceOffering
+from .models import CitizenProfile, DepartmentRecord, GovernmentDepartment, InteroperabilityConsentLog, ServiceApplication, ServiceOffering, StoredDocument
 from .services import canonical_data_hash
 
 
@@ -129,9 +129,11 @@ class GovConnectFlowTests(TestCase):
             service_name=self.offering.name,
             document=document,
         )
+        self.assertTrue(StoredDocument.objects.filter(name=application.document.name).exists())
         self.client.force_login(self.profile.user)
         response = self.client.get(reverse("application-document", args=[application.application_id]))
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), b"%PDF-1.4 test document")
 
     def test_application_document_rejects_invalid_extension(self):
         from .forms import ServiceApplicationForm

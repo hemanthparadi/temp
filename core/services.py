@@ -51,9 +51,6 @@ def submit_service_application(*, citizen, offering, consent_granted, details=No
         record.department.code: record
         for record in DepartmentRecord.objects.filter(citizen=citizen, department__in=source_departments)
     }
-    verified = len(records) == len(offering.required_source_codes) and all(
-        record.verified_by_id for record in records.values()
-    )
     application = ServiceApplication.objects.create(
         citizen=citizen,
         target_department=offering.target_department,
@@ -61,7 +58,7 @@ def submit_service_application(*, citizen, offering, consent_granted, details=No
         service_name=offering.name,
         details=details or {},
         document=document,
-        status=ServiceApplication.Status.AUTO_VERIFIED if verified else ServiceApplication.Status.PENDING,
+        status=ServiceApplication.Status.PENDING,
     )
     for source in source_departments:
         record = records.get(source.code)

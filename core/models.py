@@ -87,7 +87,6 @@ class ServiceOffering(models.Model):
 class ServiceApplication(models.Model):
     class Status(models.TextChoices):
         PENDING = "pending", "Pending review"
-        AUTO_VERIFIED = "auto_verified", "Auto-verified"
         APPROVED = "approved", "Approved"
         REJECTED = "rejected", "Rejected"
 

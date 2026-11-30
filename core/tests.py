@@ -66,6 +66,7 @@ class GovConnectFlowTests(TestCase):
         response = self.client.post(reverse("apply-service"), {"consent": "on"})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(self.profile.applications.count(), 1)
+        self.assertEqual(self.profile.applications.first().status, ServiceApplication.Status.PENDING)
         self.assertEqual(InteroperabilityConsentLog.objects.filter(citizen=self.profile).count(), 2)
 
     def test_database_service_is_listed_and_citizen_can_apply(self):
@@ -133,6 +134,8 @@ class GovConnectFlowTests(TestCase):
         self.client.force_login(self.profile.user)
         response = self.client.get(reverse("application-document", args=[application.application_id]))
         self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertTrue(response["Content-Disposition"].startswith("inline;"))
         self.assertEqual(b"".join(response.streaming_content), b"%PDF-1.4 test document")
 
     def test_application_document_rejects_invalid_extension(self):
@@ -211,3 +214,12 @@ class GovConnectFlowTests(TestCase):
         self.assertRedirects(response, reverse("officer-dashboard"))
         application.refresh_from_db()
         self.assertEqual(application.status, "approved")
+
+    def test_application_always_starts_pending_even_with_verified_records(self):
+        call_command("seed_gov_data", verbosity=0)
+        second_profile = CitizenProfile.objects.get(national_id="DEMO-CITIZEN-002")
+        self.client.force_login(second_profile.user)
+        response = self.client.post(reverse("apply-service"), {"consent": "on"})
+        self.assertRedirects(response, reverse("dashboard"))
+        application = second_profile.applications.get(service_name="Healthcare Subsidy")
+        self.assertEqual(application.status, ServiceApplication.Status.PENDING)

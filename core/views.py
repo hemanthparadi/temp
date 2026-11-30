@@ -1,4 +1,5 @@
 import json
+import mimetypes
 
 from django.conf import settings
 from django.contrib import messages
@@ -203,7 +204,14 @@ def application_document(request, application_id):
         document = application.document.open("rb")
     except (FileNotFoundError, OSError):
         raise Http404("Supporting document is unavailable.")
-    return FileResponse(document, as_attachment=True, filename=application.document.name.rsplit("/", 1)[-1])
+    filename = application.document.name.rsplit("/", 1)[-1]
+    content_type, _ = mimetypes.guess_type(filename)
+    return FileResponse(
+        document,
+        as_attachment=False,
+        filename=filename,
+        content_type=content_type or "application/octet-stream",
+    )
 
 
 @login_required

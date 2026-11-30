@@ -23,7 +23,7 @@
         <td><strong>{{ application.service_name }}</strong><small>{{ application.application_id }}</small></td>
         <td>{{ application.citizen.user.get_full_name|default:application.citizen.user.username }}<small>{{ application.citizen.national_id }}</small></td>
         <td>{{ application.submitted_at|date:'M j, Y' }}<small>{{ application.submitted_at|date:'H:i' }} UTC</small></td>
-        <td class="queue-details">{{ application.details.additional_information|default:'No additional details provided.' }}{% if application.document %}<div class="mt-2"><a class="text-link" href="{% url 'application-document' application.application_id %}" target="_blank" rel="noopener"><i class="bi bi-paperclip me-1"></i>View supporting document</a></div>{% else %}<div class="mt-2 muted">No document attached</div>{% endif %}</td>
+        <td class="queue-details">{{ application.details.additional_information|default:'No additional details provided.' }}{% if application.document %}<div class="mt-2"><a class="text-link" href="{% url 'application-document' application.application_id %}" target="_blank" rel="noopener"><i class="bi bi-paperclip me-1"></i>{% if '.pdf' in application.document.name|lower %}View PDF{% else %}View supporting document{% endif %}</a></div>{% else %}<div class="mt-2 muted">No document attached</div>{% endif %}</td>
         <td><span class="status-badge status-{{ application.status }}">{{ application.get_status_display }}</span><small class="d-block mt-2">KYC {{ application.citizen.kyc_verified|yesno:'verified,review' }}</small></td>
         <td class="text-end">
           {% if application.status != 'approved' and application.status != 'rejected' %}
